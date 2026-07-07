@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hope Kiosk - Device Owner Provisioning QR Code</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; text-align: center; background: #f5f5f5; }
+  h1 { color: #1565C0; }
+  .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); margin-bottom: 20px; }
+  #qrcode { display: inline-block; margin: 20px 0; }
+  pre { text-align: left; background: #263238; color: #aed581; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  .step { text-align: left; background: #e3f2fd; padding: 12px; border-radius: 8px; margin: 8px 0; }
+  .step strong { color: #1565C0; }
+  select, input { padding: 8px; margin: 4px; border-radius: 4px; border: 1px solid #ccc; }
+  button { background: #1565C0; color: white; border: none; padding: 10px 20px; border-radius: 6px; font-size: 16px; cursor: pointer; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<h1>🛡️ Hope Kiosk Provisioning</h1>
+<div class="card">
+  <p>Scan this QR code <strong>during Android setup</strong> (after factory reset) to make Hope Kiosk the Device Owner.</p>
+  <div id="qrcode"></div>
+  <p style="font-size:12px;color:gray;">QR auto-updates when you change settings below</p>
+</div>
+
+<div class="card">
+  <h3>APK Download URL (for auto-install during provisioning)</h3>
+  <div style="display:flex;gap:8px;">
+    <input id="apk_url" type="text" style="flex:1;font-family:monospace;font-size:12px;" 
+           value="http://192.168.68.100:8000/app-release.apk" placeholder="http://your-pc-ip:8000/app-release.apk">
+  </div>
+  <p style="font-size:11px;color:gray;text-align:left;margin-top:4px;">
+    ⚠️ Make sure the Python server is running: <code>cd build\app\outputs\flutter-apk && python -m http.server 8000</code><br>
+    Your PC IP: <strong>192.168.68.100</strong> | Port: <strong>8000</strong>
+  </p>
+</div>
+
+<div class="card">
+  <h3>App List for Auto-Install</h3>
+  <textarea id="packages" rows="8" style="width:100%;font-family:monospace;font-size:11px;">
+com.android.dialer
+com.google.android.apps.messaging
+com.google.android.gm
+com.google.android.calendar
+com.google.android.apps.maps
+com.google.android.youtube
+com.spotify.music
+com.sirma.mobile.bible.android
+org.khanacademy.android
+com.duolingo
+com.indeed.android.jobsearch
+com.linkedin.android
+com.google.android.apps.photos
+com.android.calculator2
+com.android.deskclock
+com.google.android.apps.youtube.music
+com.pandora.android
+com.aspiro.tidal
+com.netflix.mediaclient
+com.hulu.plus
+com.t2ksports.nba2k
+com.armorgames.cursedtreasure2
+com.ea.gp.maddennfl25
+com.king.candycrushsaga
+com.squareup.cash
+com.google.android.apps.tachyon
+com.google.zxing.client.android</textarea>
+  <button onclick="generateQR()">Regenerate QR</button>
+</div>
+
+<div class="card">
+  <h3>Setup Steps</h3>
+  <div class="step"><strong>1.</strong> Factory reset the phone</div>
+  <div class="step"><strong>2.</strong> On the Welcome screen, tap the screen <strong>6 times rapidly</strong></div>
+  <div class="step"><strong>3.</strong> Phone prompts to scan a QR code — <strong>scan the code above</strong></div>
+  <div class="step"><strong>4.</strong> Phone auto-provisions: installs Hope Kiosk as Device Owner, installs apps</div>
+  <div class="step"><strong>5.</strong> Phone boots into Hope Kiosk setup wizard — follow the steps</div>
+  <div class="step"><strong>6.</strong> To remove: open Hope Kiosk → PIN → Deactivate → clears Device Owner</div>
+</div>
+
+<script>
+function generateQR() {
+  var pkgList = document.getElementById('packages').value
+    .split('\n').map(s => s.trim()).filter(s => s.length > 0);
+  var downloadUrl = document.getElementById('apk_url').value.trim();
+  var payload = {
+    "android.app.extra.PROVISIONING_DEVICE_ADMIN_COMPONENT_NAME":
+      "com.houseofhope.hope_kiosk/com.houseofhope.hope_kiosk.HouseOfHopeDeviceAdminReceiver",
+    "android.app.extra.PROVISIONING_LEAVE_ALL_SYSTEM_APPS_ENABLED": true,
+    "android.app.extra.PROVISIONING_SKIP_ENCRYPTION": true,
+    "android.app.extra.PROVISIONING_ADMIN_EXTRAS_BUNDLE": {
+      "companion_packages": pkgList
+    }
+  };
+  if (downloadUrl) {
+    payload["android.app.extra.PROVISIONING_DEVICE_ADMIN_PACKAGE_DOWNLOAD_LOCATION"] = downloadUrl;
+  }
+  var json = JSON.stringify(payload);
+  document.getElementById('qrcode').innerHTML = '';
+  new QRCode(document.getElementById('qrcode'), {
+    text: json, width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M
+  });
+  document.getElementById('payload').textContent = JSON.stringify(payload, null, 2);
+}
+window.onload = generateQR;
+</script>
+<pre id="payload" style="max-height:300px;overflow-y:auto;"></pre>
+</body>
+</html>
